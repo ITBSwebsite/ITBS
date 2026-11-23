@@ -62,6 +62,7 @@ const CLIENT_BRANDS: ClientBrand[] = [
 ];
 
 export function BrandsSection() {
+  const marqueeItems = [...CLIENT_BRANDS, ...CLIENT_BRANDS];
 
   return (
     <section className="brands-section-root" suppressHydrationWarning>
@@ -162,15 +163,36 @@ export function BrandsSection() {
         .brands-marquee-outer {
           position: relative;
           width: 100%;
-          overflow: visible;
+          overflow: hidden;
           padding: 16px 0;
+          -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+          mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
         }
         .brands-marquee-track {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          --brands-marquee-gap: 24px;
+          --brands-marquee-seam: 12px;
+          display: flex;
           align-items: center;
-          gap: 20px;
-          width: 100%;
+          gap: var(--brands-marquee-gap);
+          width: max-content;
+          animation: brandsMarquee 32s linear infinite;
+          will-change: transform;
+        }
+        .brands-marquee-outer:hover .brands-marquee-track,
+        .brands-marquee-outer:focus-within .brands-marquee-track {
+          animation-play-state: paused;
+        }
+        @keyframes brandsMarquee {
+          from { transform: translateX(0); }
+          to { transform: translateX(calc(-50% + var(--brands-marquee-seam))); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .brands-marquee-track { animation: none; }
+          .brands-marquee-outer {
+            overflow-x: auto;
+            -webkit-mask-image: none;
+            mask-image: none;
+          }
         }
         /* Individual Luxury Brand Logo Card */
         .brand-logo-card {
@@ -179,7 +201,7 @@ export function BrandsSection() {
           border: 1px solid rgba(17, 25, 102, 0.09);
           border-radius: 20px;
           box-shadow: 0 4px 18px -4px rgba(17, 25, 102, 0.05);
-          width: 100%;
+          width: 290px;
           height: 130px;
           padding: 14px 22px;
           display: flex;
@@ -208,18 +230,24 @@ export function BrandsSection() {
         }
         /* Mobile adjustment */
         @media (max-width: 768px) {
+          .brands-section-root {
+            padding-top: 52px;
+            padding-bottom: 60px;
+          }
+          .brands-header { margin-bottom: 24px; }
+          .brands-marquee-track {
+            --brands-marquee-gap: 18px;
+            --brands-marquee-seam: 9px;
+            animation-duration: 24s;
+          }
           .brand-logo-card {
-            width: 100%;
+            width: min(76vw, 290px);
             height: 110px;
             padding: 12px 18px;
           }
           .brand-logo-img {
             max-height: 64px;
             max-width: 200px;
-          }
-          .brands-marquee-track {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 14px;
           }
         }
       `}</style>
@@ -254,15 +282,16 @@ export function BrandsSection() {
         {/* Client logos */}
         <div className="brands-marquee-outer" aria-label="Brands and clients we have worked with">
           <div className="brands-marquee-track">
-            {CLIENT_BRANDS.map((brand, idx) => (
+            {marqueeItems.map((brand, idx) => (
               <div
                 key={`${brand.id}-${idx}`}
+                aria-hidden={idx >= CLIENT_BRANDS.length ? true : undefined}
                 className="brand-logo-card"
                 title={`${brand.name} - ${brand.industry}`}
               >
                 <Image
                   src={brand.logoSrc}
-                  alt={brand.name}
+                  alt={idx >= CLIENT_BRANDS.length ? '' : brand.name}
                   width={300}
                   height={100}
                   className="brand-logo-img"

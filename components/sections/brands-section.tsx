@@ -237,13 +237,15 @@ export function BrandsSection() {
             animation-duration: 24s;
           }
           .brand-logo-card {
-            width: min(76vw, 290px);
-            height: 110px;
-            padding: 12px 18px;
+            width: min(74vw, 272px);
+            height: 132px;
+            padding: 16px;
+            border-radius: 24px;
           }
           .brand-logo-img {
-            max-height: 64px;
-            max-width: 200px;
+            max-height: 72px !important;
+            max-width: 176px !important;
+            border-radius: 10px;
           }
         }
       `}</style>

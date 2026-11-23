@@ -2496,13 +2496,15 @@ a {
     animation-duration: 24s;
   }
   .brand-logo-card {
-    width: min(76vw, 290px);
-    height: 110px;
-    padding: 12px 18px;
+    width: min(74vw, 272px);
+    height: 132px;
+    padding: 16px;
+    border-radius: 24px;
   }
   .brand-logo-img {
-    max-height: 64px;
-    max-width: 200px;
+    max-height: 72px !important;
+    max-width: 176px !important;
+    border-radius: 10px;
   }
 }
 
@@ -4917,17 +4919,18 @@ body > div.flex-1 .psa-campaign-intro p { font-size: 13px !important; line-heigh
   }
   .home-page .eq-standard-text { font-size: 18px !important; }
   .home-page .brand-logo-card {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
+    background: #fff !important;
+    border-color: rgba(17, 25, 102, 0.12) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 10px 30px rgba(17, 25, 102, 0.08) !important;
   }
   .home-page .brand-logo-card:hover {
-    border-color: transparent !important;
-    box-shadow: none !important;
+    background: #fffdf2 !important;
+    border-color: rgba(234, 179, 8, 0.35) !important;
+    box-shadow: 0 12px 30px rgba(17, 25, 102, 0.1) !important;
   }
   .home-page .brand-logo-img {
-    mix-blend-mode: multiply;
-    transform: none !important;
+    mix-blend-mode: normal;
   }
 }
 /* Blog reading-size refinements: keep article copy comfortable on desktop and mobile. */

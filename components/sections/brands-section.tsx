@@ -178,10 +178,6 @@ export function BrandsSection() {
           animation: brandsMarquee 32s linear infinite;
           will-change: transform;
         }
-        .brands-marquee-outer:hover .brands-marquee-track,
-        .brands-marquee-outer:focus-within .brands-marquee-track {
-          animation-play-state: paused;
-        }
         @keyframes brandsMarquee {
           from { transform: translateX(0); }
           to { transform: translateX(calc(-50% + var(--brands-marquee-seam))); }

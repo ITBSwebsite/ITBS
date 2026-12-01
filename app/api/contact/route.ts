@@ -18,8 +18,7 @@ const enquirySchema = z.object({
 });
 
 const noStore = { 'Cache-Control': 'no-store' };
-const crmEndpointHost = 'itbscrm.vercel.app';
-const crmEndpointPath = '/api/public/lead-intake';
+const crmLeadIntakeUrl = 'https://itbscrm.vercel.app/api/public/lead-intake';
 
 function errorResponse(error: string, status: number) {
   return Response.json({ ok: false, error }, { status, headers: noStore });
@@ -51,22 +50,11 @@ export async function POST(request: Request) {
     return Response.json({ ok: true }, { headers: noStore });
   }
 
-  const crmUrl = process.env.CRM_LEAD_INTAKE_URL;
-  const crmSecret = process.env.CRM_LEAD_INTAKE_SECRET;
-  if (!crmUrl || !crmSecret || crmSecret.length < 32) {
+  const crmSecret = process.env.CRM_LEAD_INTAKE_SECRET || process.env.WEBSITE_LEAD_INTAKE_SECRET;
+  if (!crmSecret || crmSecret.length < 32) {
+    console.error('[contact] CRM intake secret is missing or shorter than 32 characters in the website Production environment.');
     return errorResponse('The enquiry service is temporarily unavailable. Please try again later.', 503);
   }
-
-  let parsedCrmUrl: URL;
-  try {
-    parsedCrmUrl = new URL(crmUrl);
-  } catch {
-    return errorResponse('The enquiry service is temporarily unavailable. Please try again later.', 503);
-  }
-  if (parsedCrmUrl.protocol !== 'https:' || parsedCrmUrl.hostname !== crmEndpointHost || parsedCrmUrl.pathname !== crmEndpointPath) {
-    return errorResponse('The enquiry service is temporarily unavailable. Please try again later.', 503);
-  }
-
   const enquiry = parsed.data;
   const projectDetails = [
     enquiry.projectDetails && `Project goals: ${enquiry.projectDetails}`,
@@ -84,7 +72,7 @@ export async function POST(request: Request) {
   };
 
   try {
-    const crmResponse = await fetch(parsedCrmUrl, {
+    const crmResponse = await fetch(crmLeadIntakeUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

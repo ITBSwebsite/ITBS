@@ -1,17 +1,20 @@
 import { z } from 'zod';
 
 
+const optionalText = (maxLength: number) =>
+  z.string().trim().max(maxLength).nullish().transform((value) => value ?? '');
+
 const enquirySchema = z.object({
   firstName: z.string().trim().min(1, 'Enter your first name.').max(100),
   lastName: z.string().trim().min(1, 'Enter your last name.').max(100),
   email: z.string().trim().email('Enter a valid email address.').max(254),
-  phone: z.string().trim().max(50).default(''),
+  phone: optionalText(50),
   services: z.array(z.string().trim().min(1).max(160)).min(1).max(20),
-  website: z.string().trim().max(500).default(''),
-  budgetRange: z.string().trim().max(120).default(''),
-  timeline: z.string().trim().max(120).default(''),
-  projectDetails: z.string().trim().max(4000).default(''),
-  company: z.string().max(200).default(''),
+  website: optionalText(500),
+  budgetRange: optionalText(120),
+  timeline: optionalText(120),
+  projectDetails: optionalText(4000),
+  company: optionalText(200),
 });
 
 const noStore = { 'Cache-Control': 'no-store' };

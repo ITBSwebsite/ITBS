@@ -70,6 +70,8 @@ const timelineOptions = [
 export function ContactQuoteView() {
   const [serviceError, setServiceError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [openServiceGroups, setOpenServiceGroups] = useState<string[]>([]);
   const [contactDetailsOpen, setContactDetailsOpen] = useState(true);
@@ -92,7 +94,7 @@ export function ContactQuoteView() {
     setSubmitted(false);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const firstInvalidField = form.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(':invalid');
@@ -123,7 +125,40 @@ export function ContactQuoteView() {
     }
 
     setServiceError('');
-    setSubmitted(true);
+    setSubmitError('');
+    setIsSubmitting(true);
+    const formData = new FormData(form);
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName: formData.get('firstName'),
+          lastName: formData.get('lastName'),
+          email: formData.get('email'),
+          phone: formData.get('phone'),
+          services: selectedServices,
+          website: formData.get('website'),
+          budgetRange: formData.get('budget_range'),
+          timeline: formData.get('project_timeline'),
+          projectDetails: formData.get('project_details'),
+          company: formData.get('company'),
+        }),
+      });
+      const result = await response.json().catch(() => null) as { ok?: boolean; error?: string } | null;
+
+      if (!response.ok || !result?.ok) {
+        setSubmitError(result?.error ?? 'We could not send your enquiry just now. Please try again.');
+        return;
+      }
+
+      setSubmitted(true);
+    } catch {
+      setSubmitError('We could not send your enquiry just now. Please check your connection and try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -157,9 +192,31 @@ export function ContactQuoteView() {
             className="quote-form"
             name="ITBS Website Quote Request"
             onSubmit={handleSubmit}
-            onChange={() => setSubmitted(false)}
+            onChange={() => {
+              setSubmitted(false);
+              setSubmitError('');
+            }}
             noValidate
           >
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                width: 1,
+                height: 1,
+                padding: 0,
+                margin: -1,
+                overflow: 'hidden',
+                clip: 'rect(0, 0, 0, 0)',
+                whiteSpace: 'nowrap',
+                border: 0,
+              }}
+            >
+              <label>
+                Company
+                <input name="company" type="text" tabIndex={-1} autoComplete="off" />
+              </label>
+            </div>
             <section className={`quote-contact-accordion${contactDetailsOpen ? ' is-open' : ''}`}>
               <button
                 type="button"
@@ -310,10 +367,11 @@ export function ContactQuoteView() {
               </div>
             </section>
 
+            {submitError && <p className="quote-field-error" role="alert">{submitError}</p>}
             <div className="quote-submit-row">
               <p>By submitting, you agree that ITBS may contact you about this enquiry.</p>
-              <button type="submit" className="quote-submit-button" disabled={submitted}>
-                {submitted ? 'Enquiry submitted' : 'Send an enquiry'}
+              <button type="submit" className="quote-submit-button" disabled={submitted || isSubmitting}>
+                {isSubmitting ? 'Sending enquiry…' : submitted ? 'Enquiry submitted' : 'Send an enquiry'}
                 <ArrowRight size={18} />
               </button>
             </div>

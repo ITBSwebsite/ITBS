@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 
 const enquirySchema = z.object({
   firstName: z.string().trim().min(1, 'Enter your first name.').max(100),

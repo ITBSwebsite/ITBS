@@ -143,7 +143,6 @@ export function ContactQuoteView() {
           budgetRange: formData.get('budget_range'),
           timeline: formData.get('project_timeline'),
           projectDetails: formData.get('project_details'),
-          company: formData.get('company'),
         }),
       });
       const result = await response.json().catch(() => null) as { ok?: boolean; error?: string } | null;
@@ -198,25 +197,7 @@ export function ContactQuoteView() {
             }}
             noValidate
           >
-            <div
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                width: 1,
-                height: 1,
-                padding: 0,
-                margin: -1,
-                overflow: 'hidden',
-                clip: 'rect(0, 0, 0, 0)',
-                whiteSpace: 'nowrap',
-                border: 0,
-              }}
-            >
-              <label>
-                Company
-                <input name="company" type="text" tabIndex={-1} autoComplete="off" />
-              </label>
-            </div>
+
             <section className={`quote-contact-accordion${contactDetailsOpen ? ' is-open' : ''}`}>
               <button
                 type="button"

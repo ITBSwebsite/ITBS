@@ -13,7 +13,6 @@ const enquirySchema = z.object({
   budgetRange: optionalText(120),
   timeline: optionalText(120),
   projectDetails: optionalText(4000),
-  company: optionalText(200),
 });
 
 const noStore = { 'Cache-Control': 'no-store' };
@@ -45,10 +44,6 @@ export async function POST(request: Request) {
     return errorResponse(parsed.error.issues[0]?.message ?? 'Please check the enquiry details and try again.', 400);
   }
 
-  // Quietly ignore bots that fill the hidden field without forwarding their data.
-  if (parsed.data.company.trim()) {
-    return Response.json({ ok: true }, { headers: noStore });
-  }
 
   // The API key is stored only on the website server and matches a key in CRM's WEBSITE_FORM_KEYS map.
   const crmApiUrl = process.env.CRM_API_URL || defaultCrmApiUrl;

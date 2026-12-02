@@ -52,7 +52,11 @@ export async function POST(request: Request) {
 
   // The API key is stored only on the website server and matches a key in CRM's WEBSITE_FORM_KEYS map.
   const crmApiUrl = process.env.CRM_API_URL || defaultCrmApiUrl;
-  const crmApiKey = process.env.CRM_API_KEY || process.env.CRM_LEAD_INTAKE_SECRET || process.env.WEBSITE_LEAD_INTAKE_SECRET;
+  const crmApiKey = process.env.CRM_API_KEY?.trim() || '';
+  if (!crmApiKey) {
+    console.error('[contact] CRM_API_KEY is not available to this website deployment.');
+    return errorResponse('The website CRM_API_KEY is not available to this deployment. Link it to the website Production environment and redeploy.', 503);
+  }
   let crmEndpoint: URL;
   try {
     crmEndpoint = new URL(crmApiUrl);
@@ -94,8 +98,21 @@ export async function POST(request: Request) {
     const crmResult = await crmResponse.json().catch(() => null) as { ok?: boolean; error?: string } | null;
 
     if (!crmResponse.ok || crmResult?.ok !== true) {
-      console.error('[contact] CRM lead endpoint rejected the enquiry:', { status: crmResponse.status, error: crmResult?.error ?? 'unknown error' });
-      return errorResponse('We could not send your enquiry just now. Please try again.', 502);
+      const crmError = crmResult?.error ?? 'unexpected or non-JSON response';
+      console.error('[contact] CRM lead endpoint rejected the enquiry:', { status: crmResponse.status, error: crmError });
+      if (crmResponse.status === 401 || crmError === 'Unauthorized.') {
+        return errorResponse('CRM rejected the website key. Make CRM_API_KEY exactly match a key inside CRM WEBSITE_FORM_KEYS.', 502);
+      }
+      if (crmError === 'Not configured.') {
+        return errorResponse('CRM website lead intake is not configured in the live CRM deployment. Check WEBSITE_FORM_KEYS in CRM Vercel and redeploy CRM.', 502);
+      }
+      if (crmResponse.status === 429) {
+        return errorResponse('Too many enquiries were submitted at once. Please wait a minute and try again.', 429);
+      }
+      if (crmError === 'Could not save your message.') {
+        return errorResponse('CRM accepted the request but could not save the lead. Check the CRM deployment logs.', 502);
+      }
+      return errorResponse('CRM returned an unexpected response. Confirm the live /api/website-lead endpoint is deployed and public.', 502);
     }
 
     return Response.json({ ok: true }, { status: 201, headers: noStore });

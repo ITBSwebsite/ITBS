@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-
 const optionalText = (maxLength: number) =>
   z.string().trim().max(maxLength).nullish().transform((value) => value ?? '');
 
@@ -18,7 +17,8 @@ const enquirySchema = z.object({
 });
 
 const noStore = { 'Cache-Control': 'no-store' };
-const crmLeadIntakeUrl = 'https://itbscrm.vercel.app/api/public/lead-intake';
+const defaultCrmApiUrl = 'https://itbscrm.vercel.app/api/website-lead';
+const crmApiPath = '/api/website-lead';
 
 function errorResponse(error: string, status: number) {
   return Response.json({ ok: false, error }, { status, headers: noStore });
@@ -45,51 +45,62 @@ export async function POST(request: Request) {
     return errorResponse(parsed.error.issues[0]?.message ?? 'Please check the enquiry details and try again.', 400);
   }
 
-  // Quietly ignore bots that fill the hidden field, without forwarding their data to the CRM.
+  // Quietly ignore bots that fill the hidden field without forwarding their data.
   if (parsed.data.company.trim()) {
     return Response.json({ ok: true }, { headers: noStore });
   }
 
-  const crmSecret = process.env.CRM_LEAD_INTAKE_SECRET || process.env.WEBSITE_LEAD_INTAKE_SECRET;
-  if (!crmSecret || crmSecret.length < 32) {
-    console.error('[contact] CRM intake secret is missing or shorter than 32 characters in the website Production environment.');
+  // The API key is stored only on the website server and matches a key in CRM's WEBSITE_FORM_KEYS map.
+  const crmApiUrl = process.env.CRM_API_URL || defaultCrmApiUrl;
+  const crmApiKey = process.env.CRM_API_KEY || process.env.CRM_LEAD_INTAKE_SECRET || process.env.WEBSITE_LEAD_INTAKE_SECRET;
+  let crmEndpoint: URL;
+  try {
+    crmEndpoint = new URL(crmApiUrl);
+  } catch {
     return errorResponse('The enquiry service is temporarily unavailable. Please try again later.', 503);
   }
+  if (crmEndpoint.protocol !== 'https:' || crmEndpoint.pathname !== crmApiPath || !crmApiKey || crmApiKey.length < 20) {
+    console.error('[contact] CRM_API_URL or server-side CRM_API_KEY is missing or invalid in the website Production environment.');
+    return errorResponse('The enquiry service is temporarily unavailable. Please try again later.', 503);
+  }
+
   const enquiry = parsed.data;
-  const projectDetails = [
+  const message = [
     enquiry.projectDetails && `Project goals: ${enquiry.projectDetails}`,
     enquiry.website && `Business website: ${enquiry.website}`,
     enquiry.budgetRange && `Indicative budget: ${enquiry.budgetRange}`,
     enquiry.timeline && `Preferred start: ${enquiry.timeline}`,
   ].filter(Boolean).join('\n\n');
   const crmPayload = {
-    firstName: enquiry.firstName,
-    lastName: enquiry.lastName,
+    name: `${enquiry.firstName} ${enquiry.lastName}`.trim(),
     email: enquiry.email.toLowerCase(),
     phone: enquiry.phone,
-    services: enquiry.services,
-    projectDetails,
+    service: enquiry.services.join(', '),
+    message,
+    page: 'contact',
   };
 
   try {
-    const crmResponse = await fetch(crmLeadIntakeUrl, {
+    const crmResponse = await fetch(crmEndpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${crmSecret}`,
+        'x-form-key': crmApiKey,
       },
       body: JSON.stringify(crmPayload),
       cache: 'no-store',
       signal: AbortSignal.timeout(10_000),
     });
-    const crmResult = await crmResponse.json().catch(() => null) as { ok?: boolean } | null;
+    const crmResult = await crmResponse.json().catch(() => null) as { ok?: boolean; error?: string } | null;
 
     if (!crmResponse.ok || crmResult?.ok !== true) {
+      console.error('[contact] CRM lead endpoint rejected the enquiry:', { status: crmResponse.status, error: crmResult?.error ?? 'unknown error' });
       return errorResponse('We could not send your enquiry just now. Please try again.', 502);
     }
 
     return Response.json({ ok: true }, { status: 201, headers: noStore });
   } catch {
+    console.error('[contact] Could not reach CRM lead endpoint.');
     return errorResponse('We could not send your enquiry just now. Please try again.', 502);
   }
 }

@@ -16,7 +16,7 @@ const enquirySchema = z.object({
 });
 
 const noStore = { 'Cache-Control': 'no-store' };
-const crmEndpoint = new URL('https://itbscrm.vercel.app/api/website-lead');
+const crmEndpoint = new URL('https://app.infotechbusinesssolutions.com/api/public/lead-intake');
 
 function errorResponse(error: string, status: number) {
   return Response.json({ ok: false, error }, { status, headers: noStore });
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
 
     if (crmResponse.status >= 300 && crmResponse.status < 400) {
       console.error('[contact] CRM redirected the website lead request:', { status: crmResponse.status });
-      return errorResponse('CRM redirected the lead request instead of accepting it. Check that /api/website-lead is public in the CRM deployment.', 502);
+      return errorResponse('CRM redirected the lead request instead of accepting it. Check that /api/public/lead-intake is reachable on the CRM VPS.', 502);
     }
     if (!contentType.includes('application/json')) {
       console.error('[contact] CRM returned a non-JSON response:', { status: crmResponse.status, contentType });
@@ -95,16 +95,16 @@ export async function POST(request: Request) {
       const crmError = crmResult?.error ?? 'missing ok confirmation';
       console.error('[contact] CRM lead endpoint rejected the enquiry:', { status: crmResponse.status, error: crmError });
       if (crmResponse.status === 401 || crmError === 'Unauthorized.') {
-        return errorResponse('CRM rejected the website key. Make CRM_API_KEY exactly match a key inside CRM WEBSITE_FORM_KEYS.', 502);
+        return errorResponse('CRM rejected the website key. Make CRM_API_KEY match a key in WEBSITE_FORM_KEYS in the CRM VPS portal.env.', 502);
       }
       if (crmError === 'Not configured.') {
-        return errorResponse('CRM website lead intake is not configured in the live CRM deployment. Check WEBSITE_FORM_KEYS in CRM Vercel and redeploy CRM.', 502);
+        return errorResponse('CRM website lead intake is not configured in the live CRM deployment. Check WEBSITE_FORM_KEYS in the CRM VPS portal.env, then restart the CRM container.', 502);
       }
       if (crmResponse.status === 429) {
         return errorResponse('Too many enquiries were submitted at once. Please wait a minute and try again.', 429);
       }
       if (crmError === 'Could not save your message.') {
-        return errorResponse('CRM could not save the lead. Check the CRM deployment logs.', 502);
+        return errorResponse('The CRM VPS could not save the lead. Check the CRM container logs.', 502);
       }
       return errorResponse(`CRM did not confirm this enquiry (HTTP ${crmResponse.status}): ${crmError}.`, 502);
     }
